@@ -4,7 +4,7 @@
 
 **Following stolen Pix money across mule accounts — MED 2.0 tracking graphs on Kafka, Spark and Airflow**
 
-[![ci](https://github.com/GITHUB_USER/rastro/actions/workflows/ci.yml/badge.svg)](https://github.com/GITHUB_USER/rastro/actions/workflows/ci.yml)
+[![ci](https://github.com/Teo974/rastro/actions/workflows/ci.yml/badge.svg)](https://github.com/Teo974/rastro/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11%E2%80%933.13-3776ab)
 ![spark](https://img.shields.io/badge/Spark-4.2-e25a1c)
 ![kafka](https://img.shields.io/badge/Kafka-4.1%20KRaft-231f20)

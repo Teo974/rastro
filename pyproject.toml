@@ -43,7 +43,7 @@ dev = [
 rastro = "rastro.cli:main"
 
 [project.urls]
-Repository = "https://github.com/GITHUB_USER/rastro"
+Repository = "https://github.com/Teo974/rastro"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rastro"]
