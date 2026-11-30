@@ -1,0 +1,44 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "rastro: demo (end to end)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rastro.cli",
+      "args": ["demo"],
+      "console": "integratedTerminal",
+      "env": { "RASTRO_SPARK_UI": "false" }
+    },
+    {
+      "name": "rastro: trace one claim",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rastro.cli",
+      "args": ["trace", "${input:claimId}", "--rule", "${input:rule}"],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "rastro: stream (replay landing files)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rastro.cli",
+      "args": ["stream", "--source", "files", "--once", "--reset", "--files-per-trigger", "12"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "pytest: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["${file}", "-q"],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ],
+  "inputs": [
+    { "id": "claimId", "type": "promptString", "description": "Claim id (see `rastro claims`)", "default": "MED-20261102-00005" },
+    { "id": "rule", "type": "pickString", "description": "Allocation rule", "options": ["libr", "fifo", "pro_rata", "lifo", "poison"], "default": "libr" }
+  ]
+}

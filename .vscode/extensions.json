@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
+    "ms-vscode-remote.remote-containers",
+    "hashicorp.terraform",
+    "bierner.markdown-mermaid"
+  ]
+}

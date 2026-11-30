@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "rastro: setup", "type": "shell", "command": "make setup", "problemMatcher": [] },
+    { "label": "rastro: demo", "type": "shell", "command": "make demo", "problemMatcher": [], "group": "build" },
+    { "label": "rastro: tests (fast)", "type": "shell", "command": "make test", "problemMatcher": [], "group": "test" },
+    { "label": "rastro: tests (all, needs Java)", "type": "shell", "command": "make test-all", "problemMatcher": [], "group": "test" },
+    { "label": "rastro: lint + types", "type": "shell", "command": "make lint", "problemMatcher": [] },
+    { "label": "stack: up (Kafka + Postgres)", "type": "shell", "command": "make up", "problemMatcher": [] },
+    { "label": "stack: up with Airflow", "type": "shell", "command": "make up-airflow", "problemMatcher": [] },
+    { "label": "stack: live Kafka demo", "type": "shell", "command": "make stream-kafka", "problemMatcher": [] },
+    { "label": "stack: down", "type": "shell", "command": "make down", "problemMatcher": [] }
+  ]
+}

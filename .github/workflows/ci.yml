@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint + types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  test:
+    name: tests (Spark, Postgres, property-based)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: rastro
+          POSTGRES_PASSWORD: rastro
+          POSTGRES_DB: rastro
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rastro" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      RASTRO_TEST_PG_DSN: postgresql://rastro:rastro@localhost:5432/rastro
+      RASTRO_SPARK_UI: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -m "not airflow" --cov --cov-report=term-missing
+
+  dag:
+    name: Airflow DAG integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: >-
+          pip install "apache-airflow==3.4.0" pytest
+          --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.12.txt"
+      - run: pytest -p no:cacheprovider tests/test_dag.py
+        env:
+          AIRFLOW__CORE__LOAD_EXAMPLES: "false"

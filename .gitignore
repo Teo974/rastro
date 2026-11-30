@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Generated data and reports (reproducible with `rastro demo`)
+data/
+reports/
+spark-warehouse/
+metastore_db/
+derby.log
+*.duckdb
+*.duckdb.wal
+
+# Local environment
+.env
+.DS_Store
+.idea/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl

@@ -1,0 +1,109 @@
+# Local platform: Kafka (KRaft, no ZooKeeper) + Postgres, and Airflow behind a profile.
+#
+#   docker compose up -d                      # kafka + postgres (+ topic creation)
+#   docker compose --profile airflow up -d    # + Airflow UI on http://localhost:8080
+#
+# Host clients use localhost:9092 / localhost:5432; containers use kafka:29092 / postgres:5432.
+
+name: rastro
+
+services:
+  kafka:
+    image: apache/kafka:4.1.2
+    hostname: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs  # ephemeral: the simulator can always replay
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw  # any base64-encoded UUID
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+  # One-shot: create the topics with explicit partitioning and retention.
+  # (In the cloud the same topics are declared in Terraform - infra/terraform/aws.)
+  kafka-init:
+    image: apache/kafka:4.1.2
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        topics=/opt/kafka/bin/kafka-topics.sh
+        # Pix events: 7 days of replay, keyed by end-to-end id.
+        $$topics --bootstrap-server kafka:29092 --create --if-not-exists --topic pix.transactions.v1 \
+          --partitions 6 --replication-factor 1 \
+          --config retention.ms=604800000 --config compression.type=lz4 --config min.insync.replicas=1
+        # MED claims: low volume, kept 90 days (the 80-day contestation window + margin).
+        $$topics --bootstrap-server kafka:29092 --create --if-not-exists --topic med.claims.v1 \
+          --partitions 3 --replication-factor 1 --config retention.ms=7776000000
+        $$topics --bootstrap-server kafka:29092 --list
+    restart: "no"
+
+  postgres:
+    image: postgres:17-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: rastro
+      POSTGRES_PASSWORD: rastro  # local development only
+      POSTGRES_DB: rastro
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./sql/postgres:/docker-entrypoint-initdb.d:ro  # serving schema on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rastro -d rastro"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  airflow:
+    profiles: ["airflow"]
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["airflow", "standalone"]  # dev mode: SQLite metadata DB + LocalExecutor
+    user: "${AIRFLOW_UID:-50000}:0"  # Linux: `make up-airflow` writes your uid to .env
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"  # local only: no login screen
+      RASTRO_DATA_DIR: /opt/rastro/data
+      RASTRO_PG_DSN: postgresql://rastro:rastro@postgres:5432/rastro
+      RASTRO_KAFKA_BOOTSTRAP: kafka:29092
+      RASTRO_SPARK_UI: "false"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./data:/opt/rastro/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/v2/version > /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  postgres-data:

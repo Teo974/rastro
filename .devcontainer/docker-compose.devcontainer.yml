@@ -1,0 +1,12 @@
+# Adds the development container to the stack. Paths are relative to the first
+# compose file (the repository root).
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/python:1-3.12-bookworm
+    command: sleep infinity
+    volumes:
+      - .:/workspaces/rastro:cached
+    environment:
+      RASTRO_KAFKA_BOOTSTRAP: kafka:29092
+      RASTRO_PG_DSN: postgresql://rastro:rastro@postgres:5432/rastro
+      RASTRO_TEST_PG_DSN: postgresql://rastro:rastro@postgres:5432/rastro

@@ -1,0 +1,29 @@
+{
+  // Python 3.12 + Java 17 for PySpark, next to Kafka and Postgres from docker-compose.yml.
+  // VS Code: "Dev Containers: Reopen in Container", then run the "rastro: demo" task.
+  "name": "rastro",
+  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.devcontainer.yml"],
+  "service": "workspace",
+  "runServices": ["workspace", "kafka", "kafka-init", "postgres"],
+  "workspaceFolder": "/workspaces/rastro",
+  "shutdownAction": "stopCompose",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "17", "jdkDistro": "tem" }
+  },
+  "postCreateCommand": "pip install --user -e '.[dev]'",
+  "forwardPorts": [4040],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python"
+      },
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker",
+        "hashicorp.terraform",
+        "bierner.markdown-mermaid"
+      ]
+    }
+  }
+}
