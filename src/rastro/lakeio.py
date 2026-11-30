@@ -24,8 +24,20 @@ def read_arrow(settings: Settings, layer: str, name: str) -> pa.Table:
     if settings.lake_format == "delta":
         from deltalake import DeltaTable
 
-        return DeltaTable(str(path)).to_pyarrow_table()
+        # The DataFusion engine: the pyarrow engine is deprecated in delta-rs 1.x and
+        # leaves the interpreter hanging at exit after a read.
+        table = DeltaTable(str(path)).to_pyarrow_table(engine="datafusion")
+        return _plain_strings(table)
     return ds.dataset(str(path), format="parquet", partitioning="hive").to_table()
+
+
+def _plain_strings(table: pa.Table) -> pa.Table:
+    """DataFusion returns ``string_view`` columns; normalise them to ``string``."""
+    fields = [
+        pa.field(f.name, pa.string(), f.nullable) if f.type == pa.string_view() else f
+        for f in table.schema
+    ]
+    return table.cast(pa.schema(fields))
 
 
 def read_pandas(settings: Settings, layer: str, name: str) -> pd.DataFrame:

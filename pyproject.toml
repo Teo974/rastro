@@ -26,7 +26,7 @@ dependencies = [
 
 [project.optional-dependencies]
 spark = ["pyspark==4.2.0"]
-delta = ["delta-spark==4.4.1", "deltalake>=1.0"]
+delta = ["delta-spark==4.4.1", "deltalake>=1.7,<2"]
 kafka = ["confluent-kafka>=2.6"]
 postgres = ["psycopg[binary]>=3.2"]
 dev = [

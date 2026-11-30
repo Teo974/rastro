@@ -164,6 +164,12 @@ watermark. An *original* event later than the watermark would be dropped by the 
 repaired by the nightly rebuild from bronze, which receives every event unconditionally
 ([ADR 0004](adr/0004-stream-for-freshness-batch-for-completeness.md)).
 
+**Event time vs. Kafka time.** Records carry the publish time as their Kafka
+timestamp; event time (`settled_at`) travels in the payload and drives watermarks. Stamping
+records with the simulated event time once made the broker delete a freshly replayed topic:
+time-based retention compares `retention.ms` with record timestamps, and the simulated days
+were older than the 7-day retention.
+
 **Replay without a broker.** `--source files` reads the landing folder, one hourly file per
 micro-batch, through the *same* queries. That is how `tests/test_streaming.py` checks that
 streaming and batch agree: same silver, same quarantine, the same alert windows (those closed

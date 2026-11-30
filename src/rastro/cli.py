@@ -438,6 +438,7 @@ def cmd_stream(args: argparse.Namespace) -> None:
         once=args.once,
         trigger_seconds=args.trigger_seconds,
         files_per_trigger=args.files_per_trigger,
+        max_offsets_per_trigger=args.max_offsets_per_trigger,
         params=params_from(args),
         rules=rules_from(args.rules),
     )
@@ -592,6 +593,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--once", action="store_true", help="drain the source and stop (availableNow)")
     p.add_argument("--trigger-seconds", type=int, default=10)
     p.add_argument("--files-per-trigger", type=int, default=1)
+    p.add_argument(
+        "--max-offsets-per-trigger",
+        type=int,
+        help="Kafka: cap each micro-batch so the watermark advances between batches",
+    )
     p.add_argument("--reset", action="store_true", help="delete the lake and checkpoints first")
     p.add_argument(
         "--rules", nargs="*", default=["libr", "fifo"], choices=[r.value for r in AllocationRule]

@@ -49,11 +49,14 @@ def publish(
         key = record.get("end_to_end_id") or record.get("claim_id") or ""
         while True:
             try:
+                # No explicit record timestamp: Kafka stamps the publish time. Event time
+                # lives in the payload (settled_at / reported_at). Stamping records with a
+                # simulated date weeks in the past makes the broker delete them at once
+                # under time-based retention (retention.ms is checked against it).
                 producer.produce(
                     topic,
                     value=payload.encode(),
                     key=str(key).encode(),
-                    timestamp=publish_ts // 1_000,
                     on_delivery=on_delivery,
                 )
                 break
